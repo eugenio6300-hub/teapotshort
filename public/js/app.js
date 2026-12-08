@@ -1,6 +1,7 @@
-import { DEFAULT_TEMPLATES, buildSystem, buildUser, buildRetry, countChars, findMissingTerms } from "./prompt.js";
+import { DEFAULT_TEMPLATES, countChars, findMissingTerms } from "./prompt.js";
+import { compress } from "./pipeline.js";
 import { loadGlossaryText, saveGlossaryText, parseGlossary } from "./glossary.js";
-import { PROVIDERS, callModel } from "./providers.js";
+import { PROVIDERS } from "./providers.js";
 import { initExtract } from "./extract.js";
 
 const $ = (id) => document.getElementById(id);
@@ -10,7 +11,6 @@ const store = {
   del: (k) => { try { localStorage.removeItem(k); } catch {} },
 };
 
-const MAX_TRIES = 3;
 let abort = null;
 
 function init() {
@@ -30,6 +30,8 @@ function init() {
 
   // 사전 / 양식 / 목표 글자수
   $("glossary").value = loadGlossaryText();
+  $("detail").value = store.get("mc.detail", "detail");
+  $("detail").addEventListener("change", () => store.set("mc.detail", $("detail").value));
   const lang = store.get("mc.lang", "en");
   document.querySelector(`input[name=lang][value=${lang}]`).checked = true;
   loadTemplate();
@@ -128,12 +130,6 @@ async function run() {
 
   const limit = Math.max(500, Number($("limit").value) || 10000);
   const glossary = parseGlossary($("glossary").value);
-  const system = buildSystem({
-    glossary,
-    limit,
-    template: $("template").value.trim() || DEFAULT_TEMPLATES[getLang()],
-    lang: getLang(),
-  });
 
   abort = new AbortController();
   $("run").disabled = true;
@@ -142,21 +138,25 @@ async function run() {
   $("stats").textContent = "";
 
   try {
-    let result = "";
-    for (let i = 1; i <= MAX_TRIES; i++) {
-      status(i === 1 ? "압축하는 중..." : `공백 제외 ${countChars(result).toLocaleString()}자 → 목표 초과, 더 압축하는 중... (${i}/${MAX_TRIES})`);
-      const user = i === 1 ? buildUser(text) : buildRetry({ prev: result, limit, source: text });
-      result = await callModel({ ...conn, system, user, signal: abort.signal });
-      $("output").value = result;
-      showStats(text, result, limit);
-      if (countChars(result) <= limit) break;
-    }
-    const over = countChars(result) > limit;
-    const missing = findMissingTerms({ glossary, source: text, output: result });
+    const r = await compress({
+      conn, text, glossary, limit,
+      template: $("template").value.trim() || DEFAULT_TEMPLATES[getLang()],
+      lang: getLang(),
+      detail: $("detail").value,
+      signal: abort.signal,
+      onStatus: (m) => status(m),
+      onDraft: (d) => { $("output").value = d; showStats(text, d, limit); },
+    });
+    $("output").value = r.result;
+    showStats(text, r.result, limit);
+
     const msgs = [];
-    if (over) msgs.push(`${MAX_TRIES}번 시도했지만 공백 제외 ${limit.toLocaleString()}자를 넘었어요. 한 번 더 눌러 주세요.`);
-    if (missing.length) msgs.push(`⚠ 결과에서 빠지거나 바뀐 고유명사: ${missing.join(", ")} — 확인해 주세요.`);
-    status(msgs.length ? msgs.join("\n") : "완료! (글자 수·고유명사 검사 통과)", msgs.length > 0);
+    if (r.len > limit) msgs.push(`⚠ 공백 제외 ${limit.toLocaleString()}자를 넘었어요. 한 번 더 눌러 주세요.`);
+    if (r.missing.length) msgs.push(`⚠ 결과에 넣지 못한 사건 ${r.missing.length}개:\n${r.missing.join("\n")}`);
+    if (r.floor && r.len < r.floor) msgs.push(`ℹ 목표보다 짧아요(${r.len.toLocaleString()}자). 디테일이 부족하면 한 번 더 눌러 보세요.`);
+    const terms = findMissingTerms({ glossary, source: text, output: r.result });
+    if (terms.length) msgs.push(`⚠ 빠지거나 바뀐 고유명사: ${terms.join(", ")}`);
+    status(msgs.length ? msgs.join("\n") : `완료! 사건 ${r.eventCount}개 모두 포함 · 글자 수·고유명사 검사 통과`, msgs.some((m) => m.startsWith("⚠")));
   } catch (e) {
     status(e.name === "AbortError" ? "중지했어요." : "오류: " + e.message, e.name !== "AbortError");
   } finally {

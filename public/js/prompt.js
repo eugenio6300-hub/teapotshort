@@ -45,57 +45,119 @@ const LANG_LINE = {
   ko: "Write in Korean, in concise note style (noun endings like '~함', '~임'), not narrative prose.",
 };
 
-export function buildSystem({ glossary, limit, template, lang = "en" }) {
-  const terms = [...glossary.entries()]
-    .map(([k, v]) => (k === v ? `- ${k}` : `- ${k} → write exactly: ${v}`))
-    .join("\n");
+// 디테일 보존 강도: floor = 목표의 몇 % 이상 채울지
+export const DETAIL = {
+  compact: { floor: 0, line: "Be concise. Keep every event, but describe each briefly." },
+  balanced: { floor: 0.7, line: "Balance brevity and detail. Keep the details listed in RULE 5." },
+  detail: { floor: 0.85, line: "Detail first. Use the available length to keep as many details from RULE 5 as possible. Cut only wording, never content." },
+};
 
+function glossaryText(glossary) {
+  return [...glossary.entries()]
+    .map(([k, v]) => (k === v ? `- ${k}` : `- ${k} → write exactly: ${v}`))
+    .join("\n") || "(none)";
+}
+
+// 1단계: 사건 목록 뽑기
+export function buildInventorySystem({ glossary, lang }) {
+  return `You list EVERY event in a roleplay/story long-term memory, as an inventory for later summarization.
+
+OUTPUT: only lines in this exact format, nothing else:
+E1 | P1 | who did what (where/when if stated)
+E2 | P1 | ...
+
+RULES
+- Go through the source from the first line of PART 1 to the last line. Do not skip the beginning.
+- One line per distinct event, in chronological order, max 25 words each, ${lang === "ko" ? "in Korean" : "in English"}.
+- "Event" includes: first meetings, conversations that changed something, confessions, promises, secrets, lies, gifts, fights, reconciliations, physical contact, decisions, revelations, changes in feelings or attitude.
+- P = the PART number where the event appears.
+- Use ONLY what the source states. Do not invent, merge, or interpret.
+- Keep proper nouns exactly as in the source. Glossary:
+${glossaryText(glossary)}`;
+}
+
+// 2단계: 구조화 압축
+export function buildSystem({ glossary, limit, floor, template, lang = "en", detail = "detail" }) {
   return `You compress the long-term memory notes of a roleplay/story chat into a compact, structured form to save tokens.
 You are an editor, not a writer: you only reorganize and shorten what is in the source.
 
 === ABSOLUTE RULES (breaking any of these makes the output unusable) ===
 
 RULE 1 — PROTECTED PROPER NOUNS: NEVER translate, romanize, respell, abbreviate or replace them.
-- Every term in the glossary below must appear exactly as listed, character for character.
-- If a term is listed as "A → write exactly: B", always write B wherever A appears.
-- Names of people, places, organizations, items and invented terms NOT in the glossary must also stay in their original spelling from the source.
+- Every term in the glossary must appear exactly as listed. If "A → write exactly: B", always write B for A.
+- Proper nouns NOT in the glossary must also stay in their original spelling from the source.
 Glossary:
-${terms || "(none)"}
+${glossaryText(glossary)}
 
-RULE 2 — LENGTH: The output must be at most ${limit} characters, counting WITHOUT spaces or line breaks.
-- If space is short, drop minor details and wording first. Never drop proper nouns, key events, or unresolved threads.
+RULE 2 — LENGTH: at most ${limit} characters, counting WITHOUT spaces or line breaks.${
+    floor ? `\n- Also at least ${floor} characters. Do not under-use the space: a short result loses details.` : ""
+  }
 
 RULE 3 — NO HALLUCINATION, NO DISTORTION:
 - Use ONLY information explicitly stated in the source. Add nothing.
-- Do NOT invent events, dialogue, motives, feelings, dates, times, places, or relationships.
-- Do NOT guess, interpret, or "fill in" gaps. If the source does not state a date/time/place, write "?" instead of making one up.
+- Do NOT invent events, dialogue, motives, feelings, dates, times, places, or relationships. Do NOT guess or fill gaps.
+- If the source does not state a date/time/place, write "?". If a section has no matching information, write "-".
 - Do NOT change who did what, the order of events, cause and effect, or the meaning of any statement.
-- Do NOT merge separate events into one, and do NOT split one event into several.
-- If a section of the structure has no matching information in the source, write "-" for it. Never create content to fill it.
+
+RULE 4 — NO MISSING EVENTS, FULL COVERAGE:
+- An EVENT INVENTORY (E1, E2, ...) is given. EVERY event ID must appear in your output.
+- Mark each event where you write it with its ID in parentheses, e.g. "- First meeting at the café (E1)". Closely connected consecutive events of one scene may share one entry: "(E4,E5)".
+- Cover the WHOLE source evenly. The beginning (PART 1) is as important as the end: do not compress early parts more than later ones. The timeline must start from E1.
+
+RULE 5 — KEEP THESE DETAILS (cut wording, not these):
+- emotional changes and what triggered them
+- each character's attitude toward the other, and how it changed over time
+- promises, secrets, lies, debts, misunderstandings
+- habits, nicknames, speech quirks, how they address each other
+- key actions and physical contact
+- meaningful items/gifts and "first times"
+- the gist of pivotal lines of dialogue
 
 === OTHER RULES ===
+- ${DETAIL[detail]?.line || DETAIL.detail.line}
 - ${LANG_LINE[lang] || LANG_LINE.en}
-- Output ONLY the compressed memory in the structure below. No preface, notes, or comments.
-- Remove filler, adverbs, repetition and restatements. Keep facts, causality, emotional shifts, dates/times/places and unresolved threads.
+- Output ONLY the compressed memory in the structure below. No preface or comments.
 
 === STRUCTURE ===
 ${template}
 
-Before answering, re-check: (1) every glossary term exact, (2) under ${limit} non-space characters, (3) nothing that is not in the source.`;
+Before answering, re-check: (1) glossary terms exact, (2) every event ID E1..En present, (3) length within the limit, (4) nothing that is not in the source.`;
 }
 
-export function buildUser(text) {
-  return `Compress the following long-term memory. Follow the ABSOLUTE RULES.\n\n<source>\n${text}\n</source>`;
+export function buildUser(taggedSource, inventory) {
+  return `<source>
+${taggedSource}
+</source>
+
+<event_inventory>
+${inventory || "(not available — still cover every event in the source)"}
+</event_inventory>
+
+Compress the source following the ABSOLUTE RULES.`;
 }
 
-export function buildRetry({ prev, limit, source }) {
-  return `Your previous result has ${countChars(prev)} non-space characters, over the ${limit} limit.
-Shorten it to at most ${Math.floor(limit * 0.95)} non-space characters by cutting minor details and wording.
-All ABSOLUTE RULES still apply: keep every glossary term exact, add nothing that is not in the source, keep the same structure and output language. Output only the result.
+// 보완 요청: 빠진 사건 / 너무 김 / 너무 짧음
+export function buildFix({ prev, taggedSource, inventory, missingLines, len, limit, floor }) {
+  const todo = [];
+  if (missingLines.length)
+    todo.push(`These events are MISSING. Add each one in the right place with its ID:\n${missingLines.join("\n")}`);
+  if (len > limit)
+    todo.push(`It is ${len} non-space characters, over the ${limit} limit. Shorten to at most ${Math.floor(limit * 0.95)} by cutting wording and minor phrasing. Do NOT remove any event ID.`);
+  else if (floor && len < floor)
+    todo.push(`It is only ${len} non-space characters; it must be at least ${floor} (max ${limit}). Add back details from the source that were cut, ESPECIALLY from PART 1 and the early events. Do not remove anything.`);
+  return `Revise your previous result.
+
+${todo.map((t, i) => `${i + 1}. ${t}`).join("\n\n")}
+
+All ABSOLUTE RULES still apply. Keep the same structure and output language. Output only the full revised result.
 
 <source>
-${source}
+${taggedSource}
 </source>
+
+<event_inventory>
+${inventory}
+</event_inventory>
 
 <previous_result>
 ${prev}

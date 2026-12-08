@@ -50,6 +50,12 @@
         <button id="candAdd" class="primary">선택한 것 사전에 추가</button>
       </div>
     </div>
+    <label>디테일 보존 강도</label>
+    <select id="detail">
+      <option value="detail">디테일 우선 (목표의 85% 이상 채움)</option>
+      <option value="balanced">균형 (70% 이상)</option>
+      <option value="compact">강하게 압축 (최대한 짧게)</option>
+    </select>
     <label>목표 글자 수 <span class="small">(공백 제외, 이 이하로 압축)</span></label>
     <input id="limit" type="number" min="500" step="100">
     <details>

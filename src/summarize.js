@@ -6,7 +6,7 @@
 //   비밀 변수(대시보드): FRIEND_CODES = 코드1,코드2,코드3
 // 선택(대시보드 변수):
 //   AI_MODEL    = 사용할 Workers AI 모델 ID (기본값 아래 DEFAULT_MODEL)
-//   DAILY_LIMIT = 코드 1개당 하루 최대 횟수 (기본 5, KV 바인딩 USAGE 있을 때만 적용)
+//   DAILY_LIMIT = 코드 1개당 하루 최대 횟수 (기본 20, KV 바인딩 USAGE 있을 때만 적용)
 
 const DEFAULT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
@@ -18,7 +18,7 @@ const json = (obj, status = 200) =>
 
 async function checkDailyLimit(env, code) {
   if (!env.USAGE) return null; // KV 없으면 횟수 제한 생략
-  const limit = Number(env.DAILY_LIMIT || 5);
+  const limit = Number(env.DAILY_LIMIT || 20);
   const day = new Date().toISOString().slice(0, 10);
   const key = `u:${day}:${code}`;
   const used = Number((await env.USAGE.get(key)) || 0);
@@ -43,7 +43,7 @@ export async function handleSummarize(request, env) {
   if (typeof system !== "string" || typeof user !== "string" || !user.trim()) {
     return json({ error: "입력이 비어 있어요." }, 400);
   }
-  if (system.length + user.length > 60000) {
+  if (system.length + user.length > 120000) {
     return json({ error: "입력이 너무 길어요." }, 413);
   }
   if (!env.AI) {
@@ -59,7 +59,7 @@ export async function handleSummarize(request, env) {
         { role: "system", content: system },
         { role: "user", content: user },
       ],
-      max_tokens: 4096,
+      max_tokens: 8192,
       temperature: 0.2,
     });
     const raw = r?.response ?? r?.choices?.[0]?.message?.content ?? "";

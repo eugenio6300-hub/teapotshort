@@ -46,7 +46,7 @@ const callers = {
       {
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: "user", parts: [{ text: user }] }],
-        generationConfig: { maxOutputTokens: 8192, temperature: 0.2 },
+        generationConfig: { maxOutputTokens: 32768, temperature: 0.2 },
       },
       signal
     );
@@ -61,7 +61,7 @@ const callers = {
         "anthropic-version": "2023-06-01",
         "anthropic-dangerous-direct-browser-access": "true",
       },
-      { model, max_tokens: 8192, temperature: 0.2, system, messages: [{ role: "user", content: user }] },
+      { model, max_tokens: 16000, temperature: 0.2, system, messages: [{ role: "user", content: user }] },
       signal
     );
     return (j.content || []).map((p) => p.text || "").join("");
