@@ -1,47 +1,39 @@
-장기기억 압축기 - 올리는 방법 (Cloudflare Pages)
+장기기억 압축기 - 올리는 방법 (Cloudflare Workers 방식)
 
-※ 친구 코드 기능(Workers AI)은 Cloudflare Pages에서만 동작해요.
-  GitHub Pages에 올리면 "내 API 키 사용" 방식만 쓸 수 있어요.
+[폴더 구조] GitHub 저장소 첫 화면이 이렇게 보여야 해요
+public/          <- 화면 파일 (index.html, style.css, js/)
+src/             <- 서버 코드 (worker.js, summarize.js)
+wrangler.jsonc   <- Cloudflare 설정 파일
+RULES.txt, DEPLOY.txt (설명용)
 
-[폴더 구조]
-index.html
-style.css
-js/app.js, js/prompt.js, js/glossary.js, js/providers.js
-functions/api/summarize.js   <- 친구 코드용 서버 함수 (폴더 이름 그대로 유지!)
+[1] GitHub 정리
+1. 예전 파일 삭제: 저장소 첫 화면의 index.html, style.css, js 폴더, functions 폴더
+   - 파일: 파일 클릭 -> 오른쪽 위 ... -> Delete file -> Commit
+   - 폴더: 폴더 클릭 -> 오른쪽 위 ... -> Delete directory -> Commit
+2. Add file -> Upload files 로 zip 푼 내용물 전체(public, src 폴더 포함)를 끌어다 놓고 Commit
 
-[1] GitHub에 올리기
-1. GitHub에서 새 저장소(repository)를 만들어요. (예: memory-compressor)
-2. "uploading an existing file" 링크를 눌러 zip을 푼 폴더의 "내용물 전체"를 끌어다 놓아요.
-   - functions 폴더와 js 폴더도 폴더째 올려야 해요.
-3. Commit changes를 눌러요.
+[2] Cloudflare 배포
+1. Workers & Pages -> Create application -> GitHub 저장소 선택 (teapotshort)
+2. 설정 화면
+   - Project name: teapotshort  (wrangler.jsonc 의 "name" 과 같아야 함)
+   - Build command: 비워두기
+   - Deploy command: npx wrangler deploy  (기본값 그대로)
+3. Deploy
+4. 끝나면 https://teapotshort.<내계정>.workers.dev 주소가 생겨요
 
-[2] Cloudflare Pages 연결
-1. Cloudflare 대시보드 -> Workers & Pages -> Create -> Pages -> Connect to Git
-2. 방금 만든 저장소를 선택해요.
-3. Framework preset: None / Build command: 비워두기 / Build output directory: /  (또는 비워두기)
-4. Save and Deploy
+[3] 친구 코드 등록
+1. Worker -> Settings -> Variables and Secrets -> Add
+2. Type: Secret / Name: FRIEND_CODES / Value: 코드1,코드2,코드3
+3. Deploy (저장 버튼)
+※ Workers AI 연결은 wrangler.jsonc 에 이미 들어 있어서 따로 안 해도 돼요
 
-[3] 친구 코드 설정 (배포 후)
-1. 만든 Pages 프로젝트 -> Settings
-2. Bindings -> Add -> Workers AI -> 변수 이름을 AI 로 저장
-3. Variables and Secrets -> Add -> 이름 FRIEND_CODES, 값 코드1,코드2,코드3 (쉼표로 구분, 형식은 Secret)
-   - 친구마다 다른 코드를 주면 나중에 한 명만 차단할 수 있어요.
-4. 설정을 바꾼 뒤에는 Deployments에서 Retry deployment(재배포)를 눌러야 적용돼요.
+[선택] 하루 횟수 제한
+1. Storage & databases -> KV -> Create -> 이름 usage -> 생성된 ID 복사
+2. GitHub에서 wrangler.jsonc 열기 -> 연필(수정) 아이콘
+3. "keep_vars": true  뒤에 쉼표(,) 붙이고
+   맨 아래 kv_namespaces 줄 앞의 // 를 지우고 "여기에_KV_ID" 를 복사한 ID로 바꾸기
+4. Commit -> 자동 재배포
+5. Worker -> Settings -> Variables and Secrets 에 DAILY_LIMIT = 5 (Text) 추가
 
-[선택] 하루 횟수 제한 (한도 보호)
-1. Storage & databases -> KV -> Create namespace (이름 예: usage)
-2. Pages 프로젝트 -> Settings -> Bindings -> KV namespace -> 변수 이름 USAGE
-3. Variables에 DAILY_LIMIT = 5 (코드 1개당 하루 5회, 기본값 5)
-
-[선택] 모델 바꾸기
-- Variables에 AI_MODEL = @cf/... 모델 ID 를 넣으면 돼요.
-- 모델 목록과 가격은 Cloudflare 대시보드의 Workers AI 모델 카탈로그에서 확인해요.
-- 기본값은 @cf/meta/llama-3.3-70b-instruct-fp8-fast 이에요. 한국어 품질을 직접 확인해 보고 바꾸세요.
-
-[무료 한도]
-- Workers AI 무료 한도는 하루 10,000 Neurons이고 모든 친구가 함께 써요.
-- 무료 플랜에서는 한도를 넘으면 과금되지 않고 요청이 실패해요.
-
-[API 키 모델 이름]
-- 화면의 모델 칸에 각 회사의 최신 모델 이름을 직접 적을 수 있어요.
-- 기본값이 안 맞으면 해당 회사 문서에서 현재 모델 이름을 확인해 바꿔요.
+[수정할 때]
+- 화면 관련 파일은 public 폴더 안에 있어요. 같은 위치에 덮어써서 올리면 자동 재배포돼요.

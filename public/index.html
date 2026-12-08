@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>장기기억 압축기</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>장기기억 압축기</h1>
+  <p class="sub">긴 장기기억을 구조화하고 한국어 또는 영어로 압축해 토큰을 줄여 줘요.</p>
+
+  <section class="card">
+    <h2>1. 사용 방식</h2>
+    <label class="radio"><input type="radio" name="mode" value="own"> 내 API 키 사용</label>
+    <label class="radio"><input type="radio" name="mode" value="friend"> 친구 코드 사용</label>
+
+    <div id="ownBox">
+      <div class="row">
+        <select id="provider"></select>
+        <input id="model" placeholder="모델 이름" list="">
+      </div>
+      <input id="apiKey" type="password" placeholder="API 키 붙여넣기" autocomplete="off">
+      <label class="small"><input id="saveKey" type="checkbox" checked> 이 브라우저에 키 저장</label>
+      <p class="note">키는 이 브라우저에만 저장되고, 요약할 때 해당 회사 서버로 직접 전송돼요. 이 사이트 서버에는 남지 않아요.</p>
+      <button id="openGuide" class="link">API 키 받는 법 보기</button>
+    </div>
+
+    <div id="friendBox" hidden>
+      <input id="friendCode" type="password" placeholder="친구 코드" autocomplete="off">
+      <p class="note">운영자가 준 코드를 넣으면 운영자의 무료 AI 한도로 처리돼요. 횟수 제한이 있을 수 있어요.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. 설정</h2>
+    <label>요약 언어</label>
+    <label class="radio"><input type="radio" name="lang" value="en"> 영어 요약 <span class="small">(토큰 절약 큼)</span></label>
+    <label class="radio"><input type="radio" name="lang" value="ko"> 한국어 요약</label>
+    <label>고유명사 사전 <span class="small">(한 줄에 하나. <code>이름</code> 또는 <code>이름=English</code>)</span></label>
+    <textarea id="glossary" rows="5" placeholder="예)&#10;홍길동&#10;서울고등학교&#10;한결=Hangyeol"></textarea>
+    <label>목표 글자 수 <span class="small">(공백 제외, 이 이하로 압축)</span></label>
+    <input id="limit" type="number" min="500" step="100">
+    <details>
+      <summary>출력 양식 수정</summary>
+      <textarea id="template" rows="14"></textarea>
+      <button id="resetTemplate" class="link">기본 양식으로 되돌리기</button>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>3. 장기기억 붙여넣기 <span id="inCount" class="small"></span></h2>
+    <textarea id="input" rows="12" placeholder="여기에 기존 장기기억을 붙여넣어 주세요."></textarea>
+    <div class="row">
+      <button id="run" class="primary">압축하기</button>
+      <button id="stop" hidden>중지</button>
+    </div>
+    <p id="status"></p>
+  </section>
+
+  <section class="card">
+    <h2>결과</h2>
+    <p id="stats" class="small"></p>
+    <textarea id="output" rows="14" readonly></textarea>
+    <button id="copy">결과 복사</button>
+  </section>
+</main>
+
+<dialog id="guide">
+  <h2>API 키 받는 법</h2>
+  <p class="note">아래 중 하나만 있으면 돼요. 키는 비밀번호처럼 다른 사람에게 보여주지 마세요.</p>
+
+  <h3>Google Gemini <span class="small">(가장 간단, 무료 티어 있음)</span></h3>
+  <ol>
+    <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>에 구글 계정으로 로그인</li>
+    <li>"API 키 만들기" 클릭</li>
+    <li>생성된 키를 복사해 이 사이트에 붙여넣기</li>
+  </ol>
+  <p class="warn">무료 티어로 보낸 내용은 구글의 제품 개선에 사용될 수 있어요. 사적인 내용이면 결제를 연결한 유료 키를 권해요.</p>
+
+  <h3>Anthropic Claude</h3>
+  <ol>
+    <li><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>에 가입/로그인</li>
+    <li>결제 수단을 등록하고 소액 크레딧 충전</li>
+    <li>Settings → API Keys → Create Key 후 복사</li>
+  </ol>
+
+  <h3>OpenAI</h3>
+  <ol>
+    <li><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>에 가입/로그인</li>
+    <li>결제 수단을 등록하고 소액 크레딧 충전</li>
+    <li>Create new secret key 후 복사 (한 번만 보여줘요)</li>
+  </ol>
+
+  <p class="note">한 번 압축하는 데 보통 1센트(약 10원) 미만이에요. 모델 이름은 각 회사의 최신 모델 이름으로 바꿔 쓸 수 있어요.</p>
+  <button id="closeGuide" class="primary">닫기</button>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

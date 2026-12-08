@@ -1,0 +1,19 @@
+{
+  // 이름은 Cloudflare에서 만든 Worker 이름과 같아야 해요
+  "name": "teapotshort",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+
+  // 화면 파일(index.html 등)은 public 폴더에서 제공
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+
+  // 친구 코드용 Workers AI (내 무료 한도)
+  "ai": { "binding": "AI" },
+
+  // 대시보드에서 추가한 변수(DAILY_LIMIT, AI_MODEL 등)가 배포 때 지워지지 않게 유지
+  "keep_vars": true
+
+  // [선택] 하루 횟수 제한용 KV: KV를 만든 뒤 아래 주석을 풀고 id를 넣으세요
+  // (위 "keep_vars": true 뒤에 쉼표를 붙여야 해요)
+  // "kv_namespaces": [{ "binding": "USAGE", "id": "여기에_KV_ID" }]
+}
