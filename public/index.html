@@ -40,6 +40,16 @@
     <label class="radio"><input type="radio" name="lang" value="ko"> 한국어 요약</label>
     <label>고유명사 사전 <span class="small">(한 줄에 하나. <code>이름</code> 또는 <code>이름=English</code>)</span></label>
     <textarea id="glossary" rows="5" placeholder="예)&#10;홍길동&#10;서울고등학교&#10;한결=Hangyeol"></textarea>
+    <button id="extract">✨ 장기기억에서 고유명사 자동 추출 (AI)</button>
+    <p class="note">3번 칸에 붙여넣은 글에서 인물명·장소·용어를 찾아요. 1번에서 고른 방식(키/친구 코드)으로 1회 호출해요.</p>
+    <div id="candBox" class="cand-box" hidden>
+      <div id="candList"></div>
+      <div id="candActions" class="row" hidden>
+        <button id="candAll">전체 선택</button>
+        <button id="candNone">전체 해제</button>
+        <button id="candAdd" class="primary">선택한 것 사전에 추가</button>
+      </div>
+    </div>
     <label>목표 글자 수 <span class="small">(공백 제외, 이 이하로 압축)</span></label>
     <input id="limit" type="number" min="500" step="100">
     <details>

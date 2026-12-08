@@ -1,6 +1,7 @@
 import { DEFAULT_TEMPLATES, buildSystem, buildUser, buildRetry, countChars, findMissingTerms } from "./prompt.js";
 import { loadGlossaryText, saveGlossaryText, parseGlossary } from "./glossary.js";
 import { PROVIDERS, callModel } from "./providers.js";
+import { initExtract } from "./extract.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -68,6 +69,7 @@ function init() {
 
   renderMode();
   updateInputCount();
+  initExtract({ getConn: readSettings, setStatus: status });
 }
 
 function getLang() {
