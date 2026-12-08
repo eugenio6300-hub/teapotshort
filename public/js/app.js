@@ -87,6 +87,7 @@ function loadProvider() {
   const p = $("provider").value;
   store.set("mc.provider", p);
   $("model").value = store.get(`mc.model.${p}`, PROVIDERS[p].models[0]);
+  $("model").placeholder = `비우면 기본값: ${PROVIDERS[p].models[0]}`;
   const saved = store.get(`mc.key.${p}`);
   $("apiKey").value = saved;
   $("saveKey").checked = true;
@@ -118,7 +119,10 @@ function readSettings() {
   }
   const key = $("apiKey").value.trim();
   if (!key) throw new Error("API 키를 입력해 주세요. (키 받는 법 버튼 참고)");
-  return { provider: $("provider").value, key, model: $("model").value.trim() };
+  const provider = $("provider").value;
+  // 모델 칸이 비어 있으면 기본 모델 사용
+  const model = $("model").value.trim() || PROVIDERS[provider].models[0];
+  return { provider, key, model };
 }
 
 async function run() {
@@ -132,6 +136,7 @@ async function run() {
   const glossary = parseGlossary($("glossary").value);
 
   abort = new AbortController();
+  const lock = await keepScreenOn();
   $("run").disabled = true;
   $("stop").hidden = false;
   $("output").value = "";
@@ -163,7 +168,13 @@ async function run() {
     $("run").disabled = false;
     $("stop").hidden = true;
     abort = null;
+    lock?.release().catch(() => {});
   }
+}
+
+// 처리 중 폰 화면이 꺼져 연결이 끊기지 않게 (지원하는 브라우저만)
+async function keepScreenOn() {
+  try { return await navigator.wakeLock?.request("screen"); } catch { return null; }
 }
 
 function showStats(src, out, limit) {

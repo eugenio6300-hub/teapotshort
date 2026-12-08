@@ -47,16 +47,19 @@ export function stripIds(text) {
 }
 
 export async function compress({ conn, text, glossary, limit, template, lang, detail, onStatus, onDraft, signal }) {
-  const call = (system, user) => callModel({ ...conn, system, user, signal });
+  let step = "";
+  const say = (m) => { step = m; onStatus(m); };
+  const onRetry = (n, max, wait) => onStatus(`${step}\n↻ 연결 문제/서버 붐빔으로 ${wait}초 뒤 다시 시도해요 (${n}/${max})`);
+  const call = (system, user) => callModel({ ...conn, system, user, signal, onRetry });
   const tagged = splitParts(text);
   const floor = Math.min(Math.floor(limit * (DETAIL[detail]?.floor || 0)), Math.floor(countChars(text) * 0.85));
 
-  onStatus("1단계: 원문 전체에서 사건 목록을 뽑는 중...");
+  say("1단계: 원문 전체에서 사건 목록을 뽑는 중...");
   const invRaw = await call(buildInventorySystem({ glossary, lang }), `<source>\n${tagged}\n</source>`);
   const events = parseInventory(invRaw);
   const inventory = [...events.values()].join("\n");
 
-  onStatus(`2단계: 사건 ${events.size}개를 빠짐없이 넣어 구조화하는 중...`);
+  say(`2단계: 사건 ${events.size}개를 빠짐없이 넣어 구조화하는 중...`);
   const system = buildSystem({ glossary, limit, floor, template, lang, detail });
   let result = await call(system, buildUser(tagged, inventory));
 
@@ -70,7 +73,7 @@ export async function compress({ conn, text, glossary, limit, template, lang, de
     if (!bad || i === MAX_FIX) break;
     const why = [missing.length && `빠진 사건 ${missing.length}개`, len > limit && "글자 수 초과", floor && len < floor && "너무 짧음"]
       .filter(Boolean).join(", ");
-    onStatus(`3단계: 보완하는 중 (${why}) ... ${i + 1}/${MAX_FIX}`);
+    say(`3단계: 보완하는 중 (${why}) ... ${i + 1}/${MAX_FIX}`);
     result = await call(system, buildFix({
       prev: result, taggedSource: tagged, inventory,
       missingLines: missing.map((id) => events.get(id)), len, limit, floor,
