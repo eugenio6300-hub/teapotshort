@@ -86,14 +86,15 @@ const callers = {
   // 친구 코드: 내 Cloudflare Workers AI (서버 함수 경유)
   async friend({ code, system, user, signal }) {
     const j = await post("/api/summarize", {}, { code, system, user }, signal);
-    return j.text || "";
+    return j.text ?? "";
   },
 };
 
 export async function callModel(opts) {
   const fn = callers[opts.provider];
   if (!fn) throw new Error("알 수 없는 방식이에요.");
-  const text = (await fn(opts)).trim();
+  const out = await fn(opts);
+  const text = (typeof out === "string" ? out : JSON.stringify(out ?? "")).trim();
   if (!text) throw new Error("빈 응답이 왔어요. 모델 이름이나 키를 확인해 주세요.");
   return text;
 }

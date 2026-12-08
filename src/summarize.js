@@ -62,7 +62,9 @@ export async function handleSummarize(request, env) {
       max_tokens: 4096,
       temperature: 0.2,
     });
-    const text = r?.response ?? r?.choices?.[0]?.message?.content ?? "";
+    const raw = r?.response ?? r?.choices?.[0]?.message?.content ?? "";
+    // 모델에 따라 JSON 답변을 객체로 돌려줄 때가 있어서 항상 글자로 바꿈
+    const text = typeof raw === "string" ? raw : JSON.stringify(raw);
     if (!text) return json({ error: "AI가 빈 응답을 돌려줬어요." }, 502);
     return json({ text });
   } catch (e) {
