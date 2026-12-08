@@ -1,7 +1,9 @@
-import { DEFAULT_TEMPLATES, countChars, findMissingTerms } from "./prompt.js";
+import { countChars, findMissingTerms } from "./prompt.js";
 import { compress } from "./pipeline.js";
+import { MODES } from "./modes.js";
 import { loadGlossaryText, saveGlossaryText, parseGlossary } from "./glossary.js";
 import { PROVIDERS } from "./providers.js";
+import { initModels, showModels, currentModel } from "./models.js";
 import { initExtract } from "./extract.js";
 
 const $ = (id) => document.getElementById(id);
@@ -26,10 +28,14 @@ function init() {
     .join("");
   sel.value = store.get("mc.provider", "gemini");
   sel.addEventListener("change", loadProvider);
+  initModels();
   loadProvider();
 
   // 사전 / 양식 / 목표 글자수
   $("glossary").value = loadGlossaryText();
+  $("mode").innerHTML = Object.entries(MODES).map(([k, m]) => `<option value="${k}">${m.label}</option>`).join("");
+  $("mode").value = MODES[store.get("mc.sumMode")] ? store.get("mc.sumMode") : "general";
+  $("mode").addEventListener("change", () => { store.set("mc.sumMode", $("mode").value); loadTemplate(); });
   $("detail").value = store.get("mc.detail", "detail");
   $("detail").addEventListener("change", () => store.set("mc.detail", $("detail").value));
   const lang = store.get("mc.lang", "en");
@@ -41,21 +47,21 @@ function init() {
   $("limit").value = store.get("mc.limitNS", "10000");
 
   $("glossary").addEventListener("input", () => saveGlossaryText($("glossary").value));
-  $("template").addEventListener("input", () => store.set(`mc.template.${getLang()}`, $("template").value));
+  $("template").addEventListener("input", () => store.set(tplKey(), $("template").value));
   $("resetTemplate").addEventListener("click", () => {
-    $("template").value = DEFAULT_TEMPLATES[getLang()];
-    store.set(`mc.template.${getLang()}`, $("template").value);
+    $("template").value = defaultTemplate();
+    store.set(tplKey(), $("template").value);
   });
   $("limit").addEventListener("input", () => store.set("mc.limitNS", $("limit").value));
   $("friendCode").addEventListener("input", () => store.set("mc.code", $("friendCode").value.trim()));
   document.querySelectorAll("input[name=mode]").forEach((r) =>
     r.addEventListener("change", () => { store.set("mc.mode", r.value); renderMode(); })
   );
-  $("model").addEventListener("input", () => store.set(`mc.model.${$("provider").value}`, $("model").value));
   $("apiKey").addEventListener("input", () => {
     const p = $("provider").value;
     if ($("saveKey").checked) store.set(`mc.key.${p}`, $("apiKey").value.trim());
   });
+  $("apiKey").addEventListener("change", showModels); // 키를 붙여넣고 나오면 목록 자동 불러오기
   $("saveKey").addEventListener("change", () => {
     const p = $("provider").value;
     if ($("saveKey").checked) store.set(`mc.key.${p}`, $("apiKey").value.trim());
@@ -78,19 +84,27 @@ function getLang() {
   return document.querySelector("input[name=lang]:checked").value;
 }
 
+// 양식은 "요약 방식 + 언어"마다 따로 저장
+function tplKey() {
+  const m = $("mode").value;
+  return m === "general" ? `mc.template.${getLang()}` : `mc.template.${m}.${getLang()}`;
+}
+
+function defaultTemplate() {
+  return MODES[$("mode").value].templates[getLang()];
+}
+
 function loadTemplate() {
-  const lang = getLang();
-  $("template").value = store.get(`mc.template.${lang}`, DEFAULT_TEMPLATES[lang]);
+  $("template").value = store.get(tplKey(), defaultTemplate());
 }
 
 function loadProvider() {
   const p = $("provider").value;
   store.set("mc.provider", p);
-  $("model").value = store.get(`mc.model.${p}`, PROVIDERS[p].models[0]);
-  $("model").placeholder = `비우면 기본값: ${PROVIDERS[p].models[0]}`;
   const saved = store.get(`mc.key.${p}`);
   $("apiKey").value = saved;
   $("saveKey").checked = true;
+  showModels();
 }
 
 function renderMode() {
@@ -119,10 +133,7 @@ function readSettings() {
   }
   const key = $("apiKey").value.trim();
   if (!key) throw new Error("API 키를 입력해 주세요. (키 받는 법 버튼 참고)");
-  const provider = $("provider").value;
-  // 모델 칸이 비어 있으면 기본 모델 사용
-  const model = $("model").value.trim() || PROVIDERS[provider].models[0];
-  return { provider, key, model };
+  return { provider: $("provider").value, key, model: currentModel() };
 }
 
 async function run() {
@@ -145,7 +156,8 @@ async function run() {
   try {
     const r = await compress({
       conn, text, glossary, limit,
-      template: $("template").value.trim() || DEFAULT_TEMPLATES[getLang()],
+      template: $("template").value.trim() || defaultTemplate(),
+      focus: MODES[$("mode").value].focus,
       lang: getLang(),
       detail: $("detail").value,
       signal: abort.signal,

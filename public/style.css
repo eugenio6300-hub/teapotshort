@@ -37,3 +37,5 @@ code { background:var(--bg); padding:1px 5px; border-radius:4px; }
 #candList { display:flex; flex-wrap:wrap; gap:6px; }
 label.cand { display:inline-flex; align-items:center; gap:4px; margin:0; padding:4px 10px; border:1px solid var(--line); border-radius:999px; font-weight:500; cursor:pointer; }
 .tag { font-size:11px; padding:0 6px; border-radius:6px; background:var(--bg); color:var(--mute); }
+.row > .fit { flex:0 0 auto; }
+#provider { margin-bottom:8px; }

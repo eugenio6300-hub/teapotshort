@@ -46,7 +46,7 @@ export function stripIds(text) {
     .replace(/[ \t]+$/gm, "");
 }
 
-export async function compress({ conn, text, glossary, limit, template, lang, detail, onStatus, onDraft, signal }) {
+export async function compress({ conn, text, glossary, limit, template, focus, lang, detail, onStatus, onDraft, signal }) {
   let step = "";
   const say = (m) => { step = m; onStatus(m); };
   const onRetry = (n, max, wait) => onStatus(`${step}\n↻ 연결 문제/서버 붐빔으로 ${wait}초 뒤 다시 시도해요 (${n}/${max})`);
@@ -60,7 +60,7 @@ export async function compress({ conn, text, glossary, limit, template, lang, de
   const inventory = [...events.values()].join("\n");
 
   say(`2단계: 사건 ${events.size}개를 빠짐없이 넣어 구조화하는 중...`);
-  const system = buildSystem({ glossary, limit, floor, template, lang, detail });
+  const system = buildSystem({ glossary, limit, floor, template, focus, lang, detail });
   let result = await call(system, buildUser(tagged, inventory));
 
   let missing = [], len = 0;

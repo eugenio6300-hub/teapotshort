@@ -49,7 +49,7 @@ const LANG_LINE = {
 export const DETAIL = {
   compact: { floor: 0, line: "Be concise. Keep every event, but describe each briefly." },
   balanced: { floor: 0.7, line: "Balance brevity and detail. Keep the details listed in RULE 5." },
-  detail: { floor: 0.85, line: "Detail first. Use the available length to keep as many details from RULE 5 as possible. Cut only wording, never content." },
+  detail: { floor: 0.85, line: "Detail first. Use the available length to keep as many RULE 5 details as possible. Cut only wording, never content." },
 };
 
 function glossaryText(glossary) {
@@ -77,7 +77,7 @@ ${glossaryText(glossary)}`;
 }
 
 // 2단계: 구조화 압축
-export function buildSystem({ glossary, limit, floor, template, lang = "en", detail = "detail" }) {
+export function buildSystem({ glossary, limit, floor, template, focus, lang = "en", detail = "detail" }) {
   return `You compress the long-term memory notes of a roleplay/story chat into a compact, structured form to save tokens.
 You are an editor, not a writer: you only reorganize and shorten what is in the source.
 
@@ -104,19 +104,14 @@ RULE 4 — NO MISSING EVENTS, FULL COVERAGE:
 - Mark each event where you write it with its ID in parentheses, e.g. "- First meeting at the café (E1)". Closely connected consecutive events of one scene may share one entry: "(E4,E5)".
 - Cover the WHOLE source evenly. The beginning (PART 1) is as important as the end: do not compress early parts more than later ones. The timeline must start from E1.
 
-RULE 5 — KEEP THESE DETAILS (cut wording, not these):
-- emotional changes and what triggered them
-- each character's attitude toward the other, and how it changed over time
-- promises, secrets, lies, debts, misunderstandings
-- habits, nicknames, speech quirks, how they address each other
-- key actions and physical contact
-- meaningful items/gifts and "first times"
-- the gist of pivotal lines of dialogue
+RULE 5 — SUMMARY MODE (what to focus on, what to keep):
+${focus}
 
 === OTHER RULES ===
 - ${DETAIL[detail]?.line || DETAIL.detail.line}
 - ${LANG_LINE[lang] || LANG_LINE.en}
 - Output ONLY the compressed memory in the structure below. No preface or comments.
+- If RULE 5 conflicts with these OTHER RULES, RULE 5 wins. RULES 1–4 always win over everything.
 
 === STRUCTURE ===
 ${template}

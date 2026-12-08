@@ -17,11 +17,14 @@
     <label class="radio"><input type="radio" name="mode" value="friend"> 친구 코드 사용</label>
 
     <div id="ownBox">
-      <div class="row">
-        <select id="provider"></select>
-        <input id="model" placeholder="모델 이름" list="">
-      </div>
+      <select id="provider"></select>
       <input id="apiKey" type="password" placeholder="API 키 붙여넣기" autocomplete="off">
+      <div class="row">
+        <select id="modelSelect"></select>
+        <button id="loadModels" class="fit">🔄 목록 불러오기</button>
+      </div>
+      <input id="model" placeholder="모델 이름 직접 입력" hidden>
+      <p id="modelNote" class="note"></p>
       <label class="small"><input id="saveKey" type="checkbox" checked> 이 브라우저에 키 저장</label>
       <p class="note">키는 이 브라우저에만 저장되고, 요약할 때 해당 회사 서버로 직접 전송돼요. 이 사이트 서버에는 남지 않아요.</p>
       <button id="openGuide" class="link">API 키 받는 법 보기</button>
@@ -35,6 +38,9 @@
 
   <section class="card">
     <h2>2. 설정</h2>
+    <label>요약 방식</label>
+    <select id="mode"></select>
+    <p class="note">사건·장면·대사·심리 중 무엇을 중심으로 정리할지 골라요. 어느 방식이든 사건은 빠짐없이 들어가요.</p>
     <label>요약 언어</label>
     <label class="radio"><input type="radio" name="lang" value="en"> 영어 요약 <span class="small">(토큰 절약 큼)</span></label>
     <label class="radio"><input type="radio" name="lang" value="ko"> 한국어 요약</label>
