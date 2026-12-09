@@ -61,14 +61,23 @@ export async function handleSummarize(request, env) {
 
   const model = findModel(modelKey);
   try {
-    const r = await env.AI.run(model.id, {
+    const input = {
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
       ],
       temperature: 0.2,
       ...model.params,
-    });
+    };
+    let r;
+    try {
+      r = await env.AI.run(model.id, input);
+    } catch (e) {
+      // 이 모델이 temperature 설정을 안 받으면 빼고 다시 요청
+      if (!/temperature/i.test(e?.message || "")) throw e;
+      delete input.temperature;
+      r = await env.AI.run(model.id, input);
+    }
     const raw = r?.response ?? r?.choices?.[0]?.message?.content ?? "";
     // 모델에 따라 JSON 답변을 객체로 돌려줄 때가 있어서 항상 글자로 바꿈
     const text = typeof raw === "string" ? raw : JSON.stringify(raw);

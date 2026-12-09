@@ -44,21 +44,21 @@ async function post(url, headers, body, signal) {
 }
 
 const callers = {
-  async gemini({ key, model, system, user, signal }) {
+  async gemini({ key, model, system, user, signal, noTemp }) {
     const j = await post(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       { "x-goog-api-key": key },
       {
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: "user", parts: [{ text: user }] }],
-        generationConfig: { maxOutputTokens: 32768, temperature: 0.2 },
+        generationConfig: { maxOutputTokens: 32768, ...(noTemp ? {} : { temperature: 0.2 }) },
       },
       signal
     );
     return (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
   },
 
-  async anthropic({ key, model, system, user, signal }) {
+  async anthropic({ key, model, system, user, signal, noTemp }) {
     const j = await post(
       "https://api.anthropic.com/v1/messages",
       {
@@ -66,7 +66,7 @@ const callers = {
         "anthropic-version": "2023-06-01",
         "anthropic-dangerous-direct-browser-access": "true",
       },
-      { model, max_tokens: 16000, temperature: 0.2, system, messages: [{ role: "user", content: user }] },
+      { model, max_tokens: 16000, ...(noTemp ? {} : { temperature: 0.2 }), system, messages: [{ role: "user", content: user }] },
       signal
     );
     return (j.content || []).map((p) => p.text || "").join("");
@@ -133,6 +133,12 @@ export async function callModel(opts) {
       if (!text) throw new Error("빈 응답이 왔어요. 모델 이름이나 키를 확인해 주세요.");
       return text;
     } catch (e) {
+      // 이 모델이 temperature 설정을 안 받으면 빼고 바로 다시 요청 (재시도 횟수에 안 셈)
+      if (!opts.noTemp && /temperature/i.test(e.message || "")) {
+        opts = { ...opts, noTemp: true };
+        i--;
+        continue;
+      }
       if (i >= WAITS.length || !isRetryable(e, opts.provider)) throw friendlyError(e);
       opts.onRetry?.(i + 1, WAITS.length, WAITS[i]);
       await sleep(WAITS[i], opts.signal);
