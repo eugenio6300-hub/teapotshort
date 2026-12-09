@@ -10,10 +10,10 @@
   // 친구 코드용 Workers AI (내 무료 한도)
   "ai": { "binding": "AI" },
 
-  // 대시보드에서 추가한 변수(DAILY_LIMIT, AI_MODEL 등)가 배포 때 지워지지 않게 유지
+  // 대시보드에서 추가한 변수(DEVICE_BUDGET_KRW, DAILY_BUDGET_KRW 등)가 배포 때 지워지지 않게 유지
   "keep_vars": true
 
-  // [선택] 하루 횟수 제한용 KV: KV를 만든 뒤 아래 주석을 풀고 id를 넣으세요
-  // (위 "keep_vars": true 뒤에 쉼표를 붙여야 해요)
+  // [필수] 친구 코드 횟수 기록용 KV. 이게 없으면 친구 코드가 동작하지 않아요(비용 폭주 방지).
+  // KV를 만든 뒤 아래 줄 앞의 // 를 지우고 ID를 넣고, 위 "keep_vars": true 뒤에 쉼표(,)를 붙이세요.
   // "kv_namespaces": [{ "binding": "USAGE", "id": "여기에_KV_ID" }]
 }

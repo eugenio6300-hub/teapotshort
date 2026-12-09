@@ -1,14 +1,14 @@
-// POST /api/summarize 처리
-// 친구 코드가 맞으면 Workers AI(내 무료 한도)로 요약해 준다. 외부 API 키 불필요.
+// POST /api/summarize : 친구 코드로 Workers AI 요약
+// POST /api/quota     : 오늘 남은 할당량(%)과 모델 목록 조회
 //
 // 필요한 설정:
-//   AI 바인딩: wrangler.jsonc 에 이미 들어 있음
-//   비밀 변수(대시보드): FRIEND_CODES = 코드1,코드2,코드3
-// 선택(대시보드 변수):
-//   AI_MODEL    = 사용할 Workers AI 모델 ID (기본값 아래 DEFAULT_MODEL)
-//   DAILY_LIMIT = 코드 1개당 하루 최대 횟수 (기본 20, KV 바인딩 USAGE 있을 때만 적용)
+//   AI 바인딩, USAGE(KV) 바인딩: wrangler.jsonc
+//   비밀 변수(대시보드): FRIEND_CODES  (형식은 src/limits.js 맨 위 설명 참고)
+// 선택(대시보드 변수): 할당량 금액 (src/limits.js 맨 위 설명 참고)
+// 모델 목록과 가격: src/models.js
 
-const DEFAULT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+import { checkCode, checkQuota, remaining, spend, budgets } from "./limits.js";
+import { FRIEND_MODELS, findModel, costUSD, typicalCostUSD } from "./models.js";
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), {
@@ -16,15 +16,23 @@ const json = (obj, status = 200) =>
     headers: { "content-type": "application/json; charset=utf-8" },
   });
 
-async function checkDailyLimit(env, code) {
-  if (!env.USAGE) return null; // KV 없으면 횟수 제한 생략
-  const limit = Number(env.DAILY_LIMIT || 20);
-  const day = new Date().toISOString().slice(0, 10);
-  const key = `u:${day}:${code}`;
-  const used = Number((await env.USAGE.get(key)) || 0);
-  if (used >= limit) return `오늘 사용 가능 횟수(${limit}회)를 다 썼어요. 내일 다시 이용해 주세요.`;
-  await env.USAGE.put(key, String(used + 1), { expirationTtl: 90000 });
-  return null;
+const CODE_ERR = {
+  invalid: "친구 코드가 올바르지 않아요.",
+  expired: "이 코드는 사용 기간이 끝났어요. 이번 달 새 코드를 확인해 주세요.",
+};
+
+export async function handleQuota(request, env) {
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "요청 형식이 올바르지 않아요." }, 400); }
+  const ok = checkCode(env, body?.code);
+  if (ok !== "ok") return json({ error: CODE_ERR[ok] }, 401);
+  const b = budgets(env);
+  const models = FRIEND_MODELS.map((m) => ({
+    key: m.key,
+    label: m.label,
+    pct: Math.max(1, Math.round((typicalCostUSD(m) / b.device) * 100)), // 압축 1번에 할당량 약 몇 %
+  }));
+  return json({ remaining: await remaining(env, String(body.device || "")), models });
 }
 
 export async function handleSummarize(request, env) {
@@ -34,12 +42,10 @@ export async function handleSummarize(request, env) {
   } catch {
     return json({ error: "요청 형식이 올바르지 않아요." }, 400);
   }
-  const { code, system, user } = body || {};
+  const { code, system, user, device, jobId, model: modelKey } = body || {};
 
-  const codes = (env.FRIEND_CODES || "").split(",").map((s) => s.trim()).filter(Boolean);
-  if (!code || !codes.includes(code)) {
-    return json({ error: "친구 코드가 올바르지 않아요." }, 401);
-  }
+  const ok = checkCode(env, code);
+  if (ok !== "ok") return json({ error: CODE_ERR[ok] }, 401);
   if (typeof system !== "string" || typeof user !== "string" || !user.trim()) {
     return json({ error: "입력이 비어 있어요." }, 400);
   }
@@ -50,11 +56,12 @@ export async function handleSummarize(request, env) {
     return json({ error: "서버에 Workers AI 바인딩(AI)이 설정되지 않았어요." }, 500);
   }
 
-  const limited = await checkDailyLimit(env, code);
+  const limited = await checkQuota(env, String(device || ""), String(jobId || ""));
   if (limited) return json({ error: limited }, 429);
 
+  const model = findModel(modelKey);
   try {
-    const r = await env.AI.run(env.AI_MODEL || DEFAULT_MODEL, {
+    const r = await env.AI.run(model.id, {
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
@@ -65,11 +72,18 @@ export async function handleSummarize(request, env) {
     const raw = r?.response ?? r?.choices?.[0]?.message?.content ?? "";
     // 모델에 따라 JSON 답변을 객체로 돌려줄 때가 있어서 항상 글자로 바꿈
     const text = typeof raw === "string" ? raw : JSON.stringify(raw);
+
+    // 실제 사용 토큰으로 비용 계산 (정보가 없으면 글자 수로 넉넉하게 추정)
+    const u = r?.usage || {};
+    const inTok = u.prompt_tokens ?? u.input_tokens ?? Math.ceil((system.length + user.length) * 0.8);
+    const outTok = u.completion_tokens ?? u.output_tokens ?? Math.ceil(text.length * 0.8);
+    await spend(env, String(device), costUSD(model, inTok, outTok));
+
     if (!text) return json({ error: "AI가 빈 응답을 돌려줬어요." }, 502);
-    return json({ text });
+    return json({ text, remaining: await remaining(env, String(device || "")) });
   } catch (e) {
     return json(
-      { error: "AI 호출 실패 (오늘 무료 한도를 다 썼을 수 있어요): " + (e?.message || e) },
+      { error: "AI 호출 실패: " + (e?.message || e) },
       502
     );
   }

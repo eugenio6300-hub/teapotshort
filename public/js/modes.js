@@ -151,4 +151,21 @@ CAUTION:
 - No "probably/maybe" guesses, no psychological analysis, no invented traumas or backstory.
 - "Foreshadowed changes" only if the source hints at them; otherwise "-".`,
   },
+
+  custom: {
+    label: "✏️ 직접 입력 (내 요약 규칙 사용)",
+    templates: { ko: DEFAULT_TEMPLATE_KO, en: DEFAULT_TEMPLATE },
+    focus: null, // 화면의 "내 요약 규칙" 칸 내용을 사용
+  },
 };
+
+// 직접 입력한 규칙을 AI 지침으로 감싸기 (필수 규칙 1~4는 항상 우선)
+export function customFocus(text) {
+  const t = (text || "").trim();
+  if (!t) return MODES.general.focus;
+  return `MODE: USER-DEFINED. Follow the user's own summary rules below (they may be written in Korean).
+If any of them conflicts with ABSOLUTE RULES 1–4, RULES 1–4 win.
+<user_rules>
+${t}
+</user_rules>`;
+}

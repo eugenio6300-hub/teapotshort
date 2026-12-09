@@ -28,7 +28,7 @@ button:disabled { opacity:.5; cursor:default; }
 details { margin-top:12px; }
 summary { cursor:pointer; color:var(--accent); }
 #status { margin:10px 0 0; white-space:pre-line; }
-#status.err { color:#d94646; }
+#status.err, .note.err { color:#d94646; }
 dialog { max-width:560px; width:calc(100% - 32px); border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); padding:20px; }
 dialog::backdrop { background:rgba(0,0,0,.5); }
 a { color:var(--accent); }

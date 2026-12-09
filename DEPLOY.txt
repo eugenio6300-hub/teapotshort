@@ -21,20 +21,44 @@ RULES.txt, DEPLOY.txt (설명용)
 3. Deploy
 4. 끝나면 https://teapotshort.<내계정>.workers.dev 주소가 생겨요
 
-[3] 친구 코드 등록
-1. Worker -> Settings -> Variables and Secrets -> Add
-2. Type: Secret / Name: FRIEND_CODES / Value: 코드1,코드2,코드3
-3. Deploy (저장 버튼)
-※ Workers AI 연결은 wrangler.jsonc 에 이미 들어 있어서 따로 안 해도 돼요
+[3] 횟수 기록용 KV 연결 (필수 - 없으면 친구 코드가 막혀요)
+1. Cloudflare 왼쪽 메뉴 Storage & databases -> KV -> Create
+2. 이름 usage 로 만들고, 목록에 보이는 ID(긴 영문+숫자)를 복사
+3. GitHub에서 wrangler.jsonc 열기 -> 연필(수정) 아이콘
+4. "keep_vars": true  뒤에 쉼표(,) 붙이기
+   맨 아래 "kv_namespaces" 줄 앞의 // 지우고, 여기에_KV_ID 를 복사한 ID로 바꾸기
+   결과 예)
+     "keep_vars": true,
+     "kv_namespaces": [{ "binding": "USAGE", "id": "a1b2c3d4..." }]
+5. Commit changes -> 자동 재배포
 
-[선택] 하루 횟수 제한
-1. Storage & databases -> KV -> Create -> 이름 usage -> 생성된 ID 복사
-2. GitHub에서 wrangler.jsonc 열기 -> 연필(수정) 아이콘
-3. "keep_vars": true  뒤에 쉼표(,) 붙이고
-   맨 아래 kv_namespaces 줄 앞의 // 를 지우고 "여기에_KV_ID" 를 복사한 ID로 바꾸기
-4. Commit -> 자동 재배포
-5. Worker -> Settings -> Variables and Secrets 에 DAILY_LIMIT = 20 (Text) 추가
-   ※ 압축 1번에 AI 호출이 2~5번이라, 20이면 하루 압축 약 4~10번
+[4] 친구 코드 등록 / 매달 바꾸기
+1. Worker -> Settings -> Variables and Secrets -> FRIEND_CODES (Secret) 추가 또는 수정
+2. 값 형식 (쉼표로 구분)
+   - 지인코드              : 기간 없이 계속 사용
+   - 구독코드@2026-12      : 2026년 12월(한국 시간)에만 사용
+   예) amonlovesme, 7Breal, teapot12@2026-12, teapot01@2027-01
+3. 다음 달 코드를 미리 넣어두면 달이 바뀌는 순간 자동으로 바뀌고, 지난달 코드는 자동으로 막혀요.
+4. Secret은 저장 후 다시 볼 수 없어요. 고칠 때는 남길 코드까지 전체를 다시 입력하세요.
+
+[5] 하루 할당량 (선택, Variables and Secrets 에 Text 로 추가)
+- DEVICE_BUDGET_KRW = 400    기기(브라우저) 1대당 하루 할당량 (원, 기본 400) = 화면의 100%
+- DAILY_BUDGET_KRW  = 5000   모든 사용자 합쳐 하루 상한 (원, 기본 5000) -> 하루 최대 비용
+- KRW_PER_USD       = 1450   환율 (기본 1450)
+- 실제 사용한 토큰만큼 % 가 줄어요. 비싼 모델일수록 빨리 줄어요.
+- 할당량이 5% 미만이면 새 압축을 시작할 수 없어요 (중간에 끊기지 않게).
+- 한국 시간 자정에 100%로 돌아와요.
+- 한 달 최대 비용 = DAILY_BUDGET_KRW x 30 + 기본료 $5
+  (기본값이면 최대 약 15만 원 + 기본료. 실제로는 다 차는 날이 드물어요)
+
+[6] 사용자가 고를 수 있는 모델
+- src/models.js 에 목록과 가격이 있어요. 줄을 지우면 목록에서 빠지고, 같은 형식으로 추가할 수 있어요.
+- 가격이 바뀌면 그 파일의 in/out 숫자만 고치면 돼요 (100만 토큰당 USD).
+- 기본(추천)은 Gemma 4 26B 예요.
+
+[참고] 기기 할당량은 브라우저 저장소 기준이라, 작정하고 초기화하면 다시 쓸 수 있어요.
+       그래도 전체 하루 상한(DAILY_BUDGET_KRW)은 못 넘기 때문에 하루 최대 비용은 지켜져요.
+[참고] % 는 이 사이트가 계산한 추정치예요. 실제 청구액은 Cloudflare 대시보드 Workers AI 사용량에서 확인하세요.
 
 [수정할 때]
 - 화면 관련 파일은 public 폴더 안에 있어요. 같은 위치에 덮어써서 올리면 자동 재배포돼요.

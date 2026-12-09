@@ -1,6 +1,7 @@
 import { countChars, findMissingTerms } from "./prompt.js";
 import { compress } from "./pipeline.js";
-import { MODES } from "./modes.js";
+import { MODES, customFocus } from "./modes.js";
+import { initQuota, newJobId } from "./quota.js";
 import { loadGlossaryText, saveGlossaryText, parseGlossary } from "./glossary.js";
 import { PROVIDERS } from "./providers.js";
 import { initModels, showModels, currentModel } from "./models.js";
@@ -35,7 +36,10 @@ function init() {
   $("glossary").value = loadGlossaryText();
   $("mode").innerHTML = Object.entries(MODES).map(([k, m]) => `<option value="${k}">${m.label}</option>`).join("");
   $("mode").value = MODES[store.get("mc.sumMode")] ? store.get("mc.sumMode") : "general";
-  $("mode").addEventListener("change", () => { store.set("mc.sumMode", $("mode").value); loadTemplate(); });
+  $("mode").addEventListener("change", () => { store.set("mc.sumMode", $("mode").value); loadTemplate(); renderCustom(); });
+  $("customRules").value = store.get("mc.customRules");
+  $("customRules").addEventListener("input", () => store.set("mc.customRules", $("customRules").value));
+  renderCustom();
   $("detail").value = store.get("mc.detail", "detail");
   $("detail").addEventListener("change", () => store.set("mc.detail", $("detail").value));
   const lang = store.get("mc.lang", "en");
@@ -77,7 +81,8 @@ function init() {
 
   renderMode();
   updateInputCount();
-  initExtract({ getConn: readSettings, setStatus: status });
+  initExtract({ getConn: () => ({ ...readSettings(), jobId: newJobId() }), setStatus: status });
+  initQuota();
 }
 
 function getLang() {
@@ -92,6 +97,11 @@ function tplKey() {
 
 function defaultTemplate() {
   return MODES[$("mode").value].templates[getLang()];
+}
+
+// "직접 입력" 방식일 때만 규칙 입력 칸 보이기
+function renderCustom() {
+  $("customBox").hidden = $("mode").value !== "custom";
 }
 
 function loadTemplate() {
@@ -129,7 +139,7 @@ function readSettings() {
   if (friend) {
     const code = $("friendCode").value.trim();
     if (!code) throw new Error("친구 코드를 입력해 주세요.");
-    return { provider: "friend", code };
+    return { provider: "friend", code, friendModel: $("friendModel").value };
   }
   const key = $("apiKey").value.trim();
   if (!key) throw new Error("API 키를 입력해 주세요. (키 받는 법 버튼 참고)");
@@ -141,7 +151,7 @@ async function run() {
   if (!text) return status("압축할 장기기억을 붙여넣어 주세요.", true);
 
   let conn;
-  try { conn = readSettings(); } catch (e) { return status(e.message, true); }
+  try { conn = { ...readSettings(), jobId: newJobId() }; } catch (e) { return status(e.message, true); }
 
   const limit = Math.max(500, Number($("limit").value) || 10000);
   const glossary = parseGlossary($("glossary").value);
@@ -157,7 +167,7 @@ async function run() {
     const r = await compress({
       conn, text, glossary, limit,
       template: $("template").value.trim() || defaultTemplate(),
-      focus: MODES[$("mode").value].focus,
+      focus: $("mode").value === "custom" ? customFocus($("customRules").value) : MODES[$("mode").value].focus,
       lang: getLang(),
       detail: $("detail").value,
       signal: abort.signal,

@@ -1,3 +1,4 @@
+import { deviceId } from "./quota.js";
 // 모델 호출. 사용자 키는 브라우저에서 각 회사 서버로 직접 전송된다(우리 서버를 거치지 않음).
 
 export const PROVIDERS = {
@@ -88,8 +89,9 @@ const callers = {
   },
 
   // 친구 코드: 내 Cloudflare Workers AI (서버 함수 경유)
-  async friend({ code, system, user, signal }) {
-    const j = await post("/api/summarize", {}, { code, system, user }, signal);
+  async friend({ code, friendModel, jobId, system, user, signal }) {
+    const j = await post("/api/summarize", {}, { code, model: friendModel, jobId, device: deviceId(), system, user }, signal);
+    if (j.remaining) window.dispatchEvent(new CustomEvent("quota", { detail: j.remaining }));
     return j.text ?? "";
   },
 };

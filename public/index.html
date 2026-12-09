@@ -32,7 +32,12 @@
 
     <div id="friendBox" hidden>
       <input id="friendCode" type="password" placeholder="친구 코드" autocomplete="off">
-      <p class="note">운영자가 준 코드를 넣으면 운영자의 무료 AI 한도로 처리돼요. 횟수 제한이 있을 수 있어요.</p>
+      <div id="friendModelRow" hidden>
+        <label>AI 모델</label>
+        <select id="friendModel"></select>
+      </div>
+      <p id="quotaNote" class="note"></p>
+      <p class="note">운영자가 준 코드로 운영자의 AI를 써요. 하루 할당량(%)은 실제 사용한 만큼 줄어들고, 비싼 모델일수록 빨리 줄어요. 한국 시간 자정에 100%로 돌아와요.</p>
     </div>
   </section>
 
@@ -41,6 +46,11 @@
     <label>요약 방식</label>
     <select id="mode"></select>
     <p class="note">사건·장면·대사·심리 중 무엇을 중심으로 정리할지 골라요. 어느 방식이든 사건은 빠짐없이 들어가요.</p>
+    <div id="customBox" hidden>
+      <label>내 요약 규칙 <span class="small">(자유롭게 작성, 한국어 가능)</span></label>
+      <textarea id="customRules" rows="8" placeholder="예)&#10;- 두 사람의 관계 변화를 가장 중요하게 정리할 것&#10;- 대사는 원문 그대로 3개까지만 남길 것&#10;- 날짜는 '1일차, 2일차' 형식으로 쓸 것&#10;- 조연은 이름과 역할만 한 줄로"></textarea>
+      <p class="note">출력 형태는 아래 "출력 양식 수정"에서 바꿀 수 있어요. 고유명사 보존·글자 수·창작 금지·사건 누락 금지는 여기 규칙보다 항상 우선해요. 비워 두면 종합형 규칙을 써요.</p>
+    </div>
     <label>요약 언어</label>
     <label class="radio"><input type="radio" name="lang" value="en"> 영어 요약 <span class="small">(토큰 절약 큼)</span></label>
     <label class="radio"><input type="radio" name="lang" value="ko"> 한국어 요약</label>
