@@ -7,13 +7,12 @@
   // 화면 파일(index.html 등)은 public 폴더에서 제공
   "assets": { "directory": "./public", "binding": "ASSETS" },
 
-  // 친구 코드용 Workers AI (내 무료 한도)
+  // 친구 코드용 Workers AI
   "ai": { "binding": "AI" },
 
   // 대시보드에서 추가한 변수(DEVICE_BUDGET_KRW, DAILY_BUDGET_KRW 등)가 배포 때 지워지지 않게 유지
-  "keep_vars": true
+  "keep_vars": true,
 
-  // [필수] 친구 코드 횟수 기록용 KV. 이게 없으면 친구 코드가 동작하지 않아요(비용 폭주 방지).
-  // KV를 만든 뒤 아래 줄 앞의 // 를 지우고 ID를 넣고, 위 "keep_vars": true 뒤에 쉼표(,)를 붙이세요.
-  // "kv_namespaces": [{ "binding": "USAGE", "id": "여기에_KV_ID" }]
+  // 친구 코드 할당량 기록용 KV (usage)
+  "kv_namespaces": [{ "binding": "USAGE", "id": "bf2e6d76ad5a4a6f98c5b8e69e1b76e6" }]
 }
