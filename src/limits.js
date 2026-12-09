@@ -5,8 +5,8 @@
 //   - "코드@YYYY-MM" : 그 달(한국 시간)에만 사용 가능 (구독용). 다음 달 코드를 미리 넣어둬도 됨
 //
 // 변수(선택, 대시보드에 Text로):
-//   DEVICE_BUDGET_KRW = 기기(브라우저) 1대당 하루 할당량, 원 (기본 400)
-//   DAILY_BUDGET_KRW  = 모든 사용자 합쳐 하루 상한, 원 (기본 5000) → 하루 최대 비용
+//   DEVICE_BUDGET_KRW = 기기(브라우저) 1대당 하루 할당량, 원 (기본 1000)
+//   DAILY_BUDGET_KRW  = 모든 사용자 합쳐 하루 상한, 원 (기본 15000) → 하루 최대 비용
 //   KRW_PER_USD       = 환율 (기본 1450)
 // 하루는 한국 시간 자정에 초기화. 실제 사용한 토큰만큼 차감.
 
@@ -34,8 +34,8 @@ export function budgets(env) {
   const rate = Number(env.KRW_PER_USD || 1450);
   return {
     rate,
-    device: Number(env.DEVICE_BUDGET_KRW || 400) / rate,
-    total: Number(env.DAILY_BUDGET_KRW || 5000) / rate,
+    device: Number(env.DEVICE_BUDGET_KRW || 1000) / rate,
+    total: Number(env.DAILY_BUDGET_KRW || 15000) / rate,
   };
 }
 

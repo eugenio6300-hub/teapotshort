@@ -66,8 +66,8 @@ export async function handleSummarize(request, env) {
         { role: "system", content: system },
         { role: "user", content: user },
       ],
-      max_tokens: 8192,
       temperature: 0.2,
+      ...model.params,
     });
     const raw = r?.response ?? r?.choices?.[0]?.message?.content ?? "";
     // 모델에 따라 JSON 답변을 객체로 돌려줄 때가 있어서 항상 글자로 바꿈
@@ -76,8 +76,9 @@ export async function handleSummarize(request, env) {
     // 실제 사용 토큰으로 비용 계산 (정보가 없으면 글자 수로 넉넉하게 추정)
     const u = r?.usage || {};
     const inTok = u.prompt_tokens ?? u.input_tokens ?? Math.ceil((system.length + user.length) * 0.8);
-    const outTok = u.completion_tokens ?? u.output_tokens ?? Math.ceil(text.length * 0.8);
-    await spend(env, String(device), costUSD(model, inTok, outTok));
+    const outTok = u.completion_tokens ?? u.output_tokens ?? Math.ceil(text.length * 0.8 * model.think);
+    const cachedTok = u.prompt_tokens_details?.cached_tokens ?? u.cached_tokens ?? 0;
+    await spend(env, String(device), costUSD(model, inTok, outTok, cachedTok));
 
     if (!text) return json({ error: "AI가 빈 응답을 돌려줬어요." }, 502);
     return json({ text, remaining: await remaining(env, String(device || "")) });

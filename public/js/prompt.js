@@ -140,13 +140,8 @@ export function buildFix({ prev, taggedSource, inventory, missingLines, len, lim
     todo.push(`It is ${len} non-space characters, over the ${limit} limit. Shorten to at most ${Math.floor(limit * 0.95)} by cutting wording and minor phrasing. Do NOT remove any event ID.`);
   else if (floor && len < floor)
     todo.push(`It is only ${len} non-space characters; it must be at least ${floor} (max ${limit}). Add back details from the source that were cut, ESPECIALLY from PART 1 and the early events. Do not remove anything.`);
-  return `Revise your previous result.
-
-${todo.map((t, i) => `${i + 1}. ${t}`).join("\n\n")}
-
-All ABSOLUTE RULES still apply. Keep the same structure and output language. Output only the full revised result.
-
-<source>
+  // 원문·사건 목록을 맨 앞에 둬서 처음 요청과 앞부분이 같게 → 모델의 캐시 할인 적용
+  return `<source>
 ${taggedSource}
 </source>
 
@@ -156,7 +151,13 @@ ${inventory}
 
 <previous_result>
 ${prev}
-</previous_result>`;
+</previous_result>
+
+Revise your previous result above.
+
+${todo.map((t, i) => `${i + 1}. ${t}`).join("\n\n")}
+
+All ABSOLUTE RULES still apply. Keep the same structure and output language. Output only the full revised result.`;
 }
 
 // 결과에서 빠지거나 바뀐 사전 단어 찾기 (원문에 있는 단어만 검사)
