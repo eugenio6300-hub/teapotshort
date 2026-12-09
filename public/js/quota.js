@@ -22,10 +22,21 @@ const pct = (x) => Math.floor(x * 100);
 
 export function showRemaining(r) {
   const el = $("quotaNote");
+  const box = $("quotaBox");
   if (!el) return;
-  if (!r) { el.textContent = ""; return; }
-  const left = Math.min(r.device, r.total);
-  el.textContent = `오늘 남은 할당량: ${pct(r.device)}%` + (r.total < r.device ? ` (전체 할당량이 ${pct(r.total)}%밖에 안 남았어요)` : "");
+  if (!r) { el.textContent = ""; box.hidden = true; return; }
+  const left = Math.min(r.device, r.total); // 실제로 쓸 수 있는 양
+  const p = pct(left);
+  box.hidden = false;
+  $("quotaFill").style.width = `${p}%`;
+  $("quotaFill").className = "quota-fill " + (p >= 50 ? "ok" : p >= 20 ? "mid" : "low");
+  $("quotaPct").textContent = `${p}%`;
+  el.textContent =
+    r.total < r.device
+      ? `전체 할당량이 ${pct(r.total)}%밖에 남지 않았어요.`
+      : left < 0.05
+      ? "오늘 할당량을 다 썼어요. 한국 시간 자정에 100%로 돌아와요."
+      : "";
   el.className = left < 0.05 ? "note err" : "note";
 }
 

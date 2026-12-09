@@ -39,3 +39,11 @@ label.cand { display:inline-flex; align-items:center; gap:4px; margin:0; padding
 .tag { font-size:11px; padding:0 6px; border-radius:6px; background:var(--bg); color:var(--mute); }
 .row > .fit { flex:0 0 auto; }
 #provider { margin-bottom:8px; }
+.quota { margin:12px 0 4px; }
+.quota-head { display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px; }
+.quota-head b { font-size:15px; }
+.quota-bar { height:12px; border-radius:999px; background:var(--line); overflow:hidden; }
+.quota-fill { height:100%; border-radius:999px; transition:width .6s ease, background-color .6s; }
+.quota-fill.ok { background:#3fb37f; }
+.quota-fill.mid { background:#e6a23c; }
+.quota-fill.low { background:#e05555; }

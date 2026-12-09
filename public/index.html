@@ -36,6 +36,10 @@
         <label>AI 모델</label>
         <select id="friendModel"></select>
       </div>
+      <div id="quotaBox" class="quota" hidden>
+        <div class="quota-head"><span>오늘 남은 할당량</span><b id="quotaPct">100%</b></div>
+        <div class="quota-bar"><div id="quotaFill" class="quota-fill ok"></div></div>
+      </div>
       <p id="quotaNote" class="note"></p>
       <p class="note">운영자가 준 코드로 운영자의 AI를 써요. 하루 할당량(%)은 실제 사용한 만큼 줄어들고, 비싼 모델일수록 빨리 줄어요. 한국 시간 자정에 100%로 돌아와요.</p>
     </div>
